@@ -91,6 +91,8 @@
 #define HOST_COMMAND_ISP_CTRL_TRIGGER_MODE 						(0x317A)
 #define HOST_COMMAND_ISP_CTRL_FLICK_CTRL					 	(0x317C)
 #define HOST_COMMAND_ISP_CTRL_MIPI_FREQ 						(0x317E)
+#define HOST_COMMAND_ISP_CTRL_JPEG_QUAL							(0x3180)
+#define HOST_COMMAND_ISP_CTRL_PREVIEW_MIPI_CTRL 				(0x3182)
 
 /* Define host command register of ISP bootdata page */
 #define HOST_COMMAND_ISP_BOOTDATA_1                             (0x4000)
@@ -195,8 +197,10 @@
 #define TEVS_AE_MANUAL_GAIN_MIN 				HOST_COMMAND_ISP_CTRL_EXP_GAIN_MIN
 #define TEVS_AE_MANUAL_GAIN_MASK 				(0x00FF)
 #define TEVS_ORIENTATION 						HOST_COMMAND_ISP_CTRL_FLIP
-#define TEVS_ORIENTATION_HFLIP 					(1U << 0)
-#define TEVS_ORIENTATION_VFLIP 					(1U << 1)
+#define TEVS_ORIENTATION_HFLIP_BIT 				(0U)
+#define TEVS_ORIENTATION_HFLIP 					BIT(TEVS_ORIENTATION_HFLIP_BIT)
+#define TEVS_ORIENTATION_VFLIP_BIT 				(1U)
+#define TEVS_ORIENTATION_VFLIP 					BIT(TEVS_ORIENTATION_VFLIP_BIT)
 #define TEVS_FLICK_CTRL    						HOST_COMMAND_ISP_CTRL_FLICK_CTRL
 #define TEVS_FLICK_CTRL_MASK					(0xFFFF) // TEVS_REG_16BIT(0x5440)
 #define TEVS_FLICK_CTRL_FREQ(n)					((n) << 8)
@@ -210,12 +214,8 @@
 #define TEVS_FLICK_CTRL_MODE_MANUAL				(1U << 0)
 #define TEVS_FLICK_CTRL_MODE_AUTO				(2U << 0)
 #define TEVS_FLICK_CTRL_FREQ_MASK			    (0xFF00)
-#define TEVS_FLICK_CTRL_MODE_50HZ             	(TEVS_FLICK_CTRL_FREQ(50) | TEVS_FLICK_CTRL_MODE_MANUAL)
-#define TEVS_FLICK_CTRL_MODE_60HZ             	(TEVS_FLICK_CTRL_FREQ(60) | TEVS_FLICK_CTRL_MODE_MANUAL)
-#define TEVS_FLICK_CTRL_MODE_DISABLED_IDX		(0U << 0)
-#define TEVS_FLICK_CTRL_MODE_50HZ_IDX			(1U << 0)
-#define TEVS_FLICK_CTRL_MODE_60HZ_IDX			(2U << 0)
-#define TEVS_FLICK_CTRL_MODE_AUTO_IDX			(3U << 0)
+#define TEVS_FLICK_CTRL_MODE_50HZ				(TEVS_FLICK_CTRL_FREQ(50) | TEVS_FLICK_CTRL_MODE_MANUAL)
+#define TEVS_FLICK_CTRL_MODE_60HZ				(TEVS_FLICK_CTRL_FREQ(60) | TEVS_FLICK_CTRL_MODE_MANUAL)
 #define TEVS_AWB_MANUAL_TEMP 					HOST_COMMAND_ISP_CTRL_AWB_TEMP
 #define TEVS_AWB_MANUAL_TEMP_MAX 				HOST_COMMAND_ISP_CTRL_AWB_TEMP_MAX
 #define TEVS_AWB_MANUAL_TEMP_MIN 				HOST_COMMAND_ISP_CTRL_AWB_TEMP_MIN
@@ -257,7 +257,7 @@
 #define TEVS_DZ_CT_MASK 						(0xFFFF)
 #define TEVS_DZ_CT_MAX 							HOST_COMMAND_ISP_CTRL_CT_MAX
 #define TEVS_DZ_CT_MIN 							HOST_COMMAND_ISP_CTRL_CT_MIN
-#define TEVS_BSL_MODE_NORMAL_IDX 		    	(0U << 0)
+#define TEVS_BSL_MODE_NORMAL_IDX				(0U << 0)
 #define TEVS_BSL_MODE_FLASH_IDX 				(1U << 0)
 #define TEVS_MAX_FPS							HOST_COMMAND_ISP_CTRL_PREVIEW_MAX_FPS
 #define TEVS_MAX_FPS_MASK 						(0x00FF)
@@ -265,17 +265,30 @@
 #define TEVS_DENOISE_MAX 						HOST_COMMAND_ISP_CTRL_DENOISE_MAX
 #define TEVS_DENOISE_MIN 						HOST_COMMAND_ISP_CTRL_DENOISE_MIN
 #define TEVS_DENOISE_MASK 						(0xFFFF)
-#define TEVS_TRIGGER_CTRL                   	HOST_COMMAND_ISP_CTRL_TRIGGER_MODE
-#define TEVS_TRIGGER_CTRL_MODE_MASK 			(0x0001)
+#define TEVS_TRIGGER_MODE						HOST_COMMAND_ISP_CTRL_TRIGGER_MODE
+#define TEVS_TRIGGER_MODE_MASK		 			(0x0003)
+#define TEVS_TRIGGER_MODE_DISABLE				(0U << 0)
+#define TEVS_TRIGGER_MODE_SYNC					(1U << 0)
+#define TEVS_TRIGGER_MODE_PERIODIC				(2U << 0)
+#define TEVS_TRIGGER_MODE_NON_PERIODIC			(3U << 0)
+#define TEVS_TRIGGER_MODE_DISABLE_IDX			(0U << 0)
+#define TEVS_TRIGGER_MODE_SYNC_IDX				(1U << 0)
+#define TEVS_TRIGGER_MODE_PERIODIC_IDX			(2U << 0)
+#define TEVS_TRIGGER_MODE_NON_PERIODIC_IDX		(3U << 0)
 
 #define V4L2_CID_USER_TEVS_BASE				(V4L2_CID_USER_BASE + 0x2000)
 #define V4L2_CID_TEVS_BSL_MODE				(V4L2_CID_USER_TEVS_BASE + 0)
 #define V4L2_CID_TEVS_MAX_FPS				(V4L2_CID_USER_TEVS_BASE + 1)
 #define V4L2_CID_TEVS_DENOISE				(V4L2_CID_USER_TEVS_BASE + 2)
+#define V4L2_CID_TEVS_AE_EXP_TIME_UPPER		(V4L2_CID_USER_TEVS_BASE + 3)
+#define V4L2_CID_TEVS_AE_EXP_TIME_MAX		(V4L2_CID_USER_TEVS_BASE + 4)
+#define V4L2_CID_TEVS_TRIGGER_MODE			(V4L2_CID_USER_TEVS_BASE + 5)
 
 #define DEFAULT_HEADER_VERSION 3
 #define TEVS_BOOT_TIME						(250)
 #define TOTAL_MICROSEC_PERSEC               (1000000)
+
+#define TEVS_IMG_FORMAT_UYVY				(0x50)
 
 struct header_info {
 	u8 header_version;
@@ -317,8 +330,9 @@ struct tevs {
 	u8 selected_mode;
 	u8 selected_sensor;
 	bool hw_reset_mode;
-	bool trigger_mode;
+	int trigger_mode;
 	char *sensor_name;
+	int vc_id;
 
 	struct mutex lock; /* Protects formats */
 	/* V4L2 Controls */
@@ -332,7 +346,7 @@ struct tevs {
 	struct v4l2_ctrl *exp_gain;
 	struct v4l2_ctrl *hflip;
 	struct v4l2_ctrl *vflip;
-	struct v4l2_ctrl *power_line_freq;
+	struct v4l2_ctrl *flick;
 	struct v4l2_ctrl *wb_temp;
 	struct v4l2_ctrl *sharpness;
 	struct v4l2_ctrl *backlight_comp;
@@ -346,6 +360,9 @@ struct tevs {
 	struct v4l2_ctrl *bsl;
 	struct v4l2_ctrl *max_fps;
 	struct v4l2_ctrl *denoise;
+	struct v4l2_ctrl *ae_exp_upper;
+	struct v4l2_ctrl *ae_exp_max;
+	struct v4l2_ctrl *trigger;
 
 	struct tevs_platform_data *platform_data;
 };
@@ -494,30 +511,16 @@ int tevs_i2c_write_16b(struct tevs *tevs, u16 reg, u16 val)
 	return 0;
 }
 
-int tevs_enable_trigger_mode(struct tevs *tevs, int enable)
+int tevs_check_trigger_mode(struct tevs *tevs)
 {
-	int ret = 0;
-	int count = 0;
-	u16 val, trigger_data;
-	dev_dbg(tevs->dev, "%s(): enable:%d\n", __func__, enable);
-	trigger_data = (0x300 | ((enable > 0) ? 0x82 : 0x80));
+	u16 val;
+	dev_dbg(tevs->dev, "%s()\n", __func__);
 
-	if ((ret = tevs_i2c_write_16b(tevs, TEVS_TRIGGER_CTRL, trigger_data)) <
-	    0)
-		return ret;
-
-	do {
-		if ((ret = tevs_i2c_read_16b(tevs, TEVS_TRIGGER_CTRL, &val)) <
-		    0)
-			return ret;
-		if ((val & 0x300) == 0)
-			break;
-
-	} while (count++ < 10);
-
-	usleep_range(90000, 100000);
-
-	return ret;
+	tevs_i2c_read_16b(tevs, TEVS_TRIGGER_MODE, &val);
+	if ((val & TEVS_TRIGGER_MODE_MASK) == TEVS_TRIGGER_MODE_DISABLE)
+		return 0;
+	else
+		return 1;
 }
 
 int tevs_check_version(struct tevs *tevs)
@@ -638,55 +641,6 @@ static int tevs_check_boot_state(struct tevs *tevs)
 	return ret;
 }
 
-static int tevs_power_on(struct tevs *tevs)
-{
-	int ret = 0;
-	dev_dbg(tevs->dev, "%s()\n", __func__);
-
-	gpio_set_value(tevs->platform_data->reset_pin, 1);
-
-	msleep(TEVS_BOOT_TIME);
-
-	ret = tevs_check_boot_state(tevs);
-	if (ret != 0) {
-		goto error;
-	}
-
-	if (tevs->trigger_mode) {
-		ret = tevs_enable_trigger_mode(tevs, 1);
-		if (ret != 0) {
-			dev_err(tevs->dev, "set trigger mode failed\n");
-			return ret;
-		}
-	}
-
-	return ret;
-
-error:
-	gpio_set_value(tevs->platform_data->reset_pin, 0);
-	return ret;
-}
-
-static int tevs_power_off(struct tevs *tevs)
-{
-	dev_dbg(tevs->dev, "%s()\n", __func__);
-
-	if (tevs->hw_reset_mode)
-		gpiod_set_value_cansleep(tevs->reset_gpio, 0);
-
-	return 0;
-}
-
-static int tevs_power(struct v4l2_subdev *sub_dev, int on)
-{
-	struct tevs *tevs = container_of(sub_dev, struct tevs, v4l2_subdev);
-	dev_dbg(sub_dev->dev, "%s() [%d]\n", __func__, on);
-	if (on)
-		return tevs_power_on(tevs);
-	else
-		return tevs_power_off(tevs);
-}
-
 static int tevs_get_frame_interval(struct v4l2_subdev *sub_dev,
 				   struct v4l2_subdev_frame_interval *fi)
 {
@@ -739,10 +693,10 @@ static int tevs_set_stream(struct v4l2_subdev *sub_dev, int enable)
 		return -EINVAL;
 
 	if (enable == 0) {
-		if (!(tevs->hw_reset_mode | tevs->trigger_mode))
+		if (!(tevs->hw_reset_mode | tevs_check_trigger_mode(tevs)))
 			ret = tevs_standby(tevs, 1);
 	} else {
-		if (!(tevs->hw_reset_mode | tevs->trigger_mode))
+		if (!(tevs->hw_reset_mode | tevs_check_trigger_mode(tevs)))
 			ret = tevs_standby(tevs, 0);
 
 		if (ret == 0) {
@@ -764,6 +718,9 @@ static int tevs_set_stream(struct v4l2_subdev *sub_dev, int enable)
 				tevs, HOST_COMMAND_ISP_CTRL_PREVIEW_HINF_CTRL,
 				0x10 | (tevs->continuous_clock << 5) |
 					(tevs->data_lanes));
+			tevs_i2c_write_16b(
+				tevs, HOST_COMMAND_ISP_CTRL_PREVIEW_MIPI_CTRL,
+				tevs->vc_id);
 			tevs_i2c_write_16b(
 				tevs, HOST_COMMAND_ISP_CTRL_PREVIEW_SENSOR_MODE,
 				tevs_sensor_table[tevs->selected_sensor]
@@ -941,7 +898,8 @@ static int tevs_enum_frame_interval(struct v4l2_subdev *sub_dev,
 
 	if ((fie->pad != 0) || (fie->index != 0))
 		return -EINVAL;
-	dev_dbg(sub_dev->dev, "%s()\n", __func__);
+
+	dev_dbg(sub_dev->dev, "%s() index [%u]\n", __func__, fie->index);
 
 	fie->interval.numerator = 1;
 
@@ -961,29 +919,36 @@ static int tevs_enum_frame_interval(struct v4l2_subdev *sub_dev,
 		}
 	}
 
+	dev_dbg(sub_dev->dev, "%s() frame rate [%u]\n", __func__,
+		fie->interval.denominator);
+
 	return 0;
 }
 
-/* -----------------------------------------------------------------------------
+/*
  * V4L2 Controls
  */
 
 static s64 tevs_link_freqs[] = {
-	400000000,
+	400000000
 };
 
 static const u32 tevs_pixel_rates[] = {
-	240000000,
+	200000000
 };
 
 static const char *const awb_mode_strings[] = {
 	"Manual Temp Mode", // TEVS_AWB_CTRL_MODE_MANUAL_TEMP
 	"Auto Mode", // TEVS_AWB_CTRL_MODE_AUTO
-	NULL,
+	NULL
 };
 
 static const char *const flick_mode_strings[] = {
-	"Disabled", "50 Hz", "60 Hz", "Auto", NULL,
+	"Disabled",
+	"50 Hz",
+	"60 Hz",
+	"Auto",
+	NULL
 };
 
 static const char *const sfx_mode_strings[] = {
@@ -992,20 +957,28 @@ static const char *const sfx_mode_strings[] = {
 	"Grayscale Mode", // TEVS_SFX_MODE_SFX_GRAYSCALE
 	"Negative Mode", // TEVS_SFX_MODE_SFX_NEGATIVE
 	"Sketch Mode", // TEVS_SFX_MODE_SFX_SKETCH
-	NULL,
+	NULL
 };
 
 static const char *const ae_mode_strings[] = {
 	"Manual Mode", // TEVS_AE_CTRL_MANUAL_EXP_TIME_GAIN
 	"Auto Mode", // TEVS_AE_CTRL_FULL_AUTO
 	"AGC Mode", // TEVS_AE_CTRL_AUTO_GAIN
-	NULL,
+	NULL
 };
 
 static const char *const bsl_mode_strings[] = {
 	"Normal Mode",
 	"Bootstrap Mode",
-	NULL,
+	NULL
+};
+
+static const char *const trigger_mode_strings[] = {
+	"Disabled",
+	"Sync to Trigger Mode",
+	"Periodic Trigger Mode",
+	"Non Periodic Trigger Mode",
+	NULL
 };
 
 static int tevs_set_brightness(struct tevs *tevs, s32 value)
@@ -1110,16 +1083,16 @@ static int tevs_set_flick_mode(struct tevs *tevs, s32 mode)
 {
 	u16 val = 0;
 	switch (mode) {
-	case TEVS_FLICK_CTRL_MODE_DISABLED_IDX:
+	case V4L2_CID_POWER_LINE_FREQUENCY_DISABLED:
 		val = TEVS_FLICK_CTRL_MODE_DISABLED;
 		break;
-	case TEVS_FLICK_CTRL_MODE_50HZ_IDX:
+	case V4L2_CID_POWER_LINE_FREQUENCY_50HZ:
 		val = TEVS_FLICK_CTRL_MODE_50HZ;
 		break;
-	case TEVS_FLICK_CTRL_MODE_60HZ_IDX:
+	case V4L2_CID_POWER_LINE_FREQUENCY_60HZ:
 		val = TEVS_FLICK_CTRL_MODE_60HZ;
 		break;
-	case TEVS_FLICK_CTRL_MODE_AUTO_IDX:
+	case V4L2_CID_POWER_LINE_FREQUENCY_AUTO:
 		val = TEVS_FLICK_CTRL_MODE_AUTO |
 		      TEVS_FLICK_CTRL_FRC_OVERRIDE_UPPER_ET |
 		      TEVS_FLICK_CTRL_FRC_EN;
@@ -1204,7 +1177,7 @@ static int tevs_set_ae_mode(struct tevs *tevs, s32 mode)
 	ret += tevs_i2c_write_16b(tevs, TEVS_AE_CTRL_MODE, val);
 	ret += tevs_i2c_read(tevs, TEVS_AE_MANUAL_EXP_TIME, exp, 4);
 	tevs->exp_time->cur.val = be32_to_cpup((__be32 *)exp) &
-				       TEVS_AE_MANUAL_EXP_TIME_MASK;
+				  TEVS_AE_MANUAL_EXP_TIME_MASK;
 	return ret;
 }
 
@@ -1229,7 +1202,7 @@ static int tevs_set_zoom_target(struct tevs *tevs, s32 value)
 
 static int tevs_set_bsl_mode(struct tevs *tevs, s32 mode)
 {
-	u8 val;
+	u16 val;
 	u8 bootcmd[6] = { 0x00, 0x12, 0x3A, 0x61, 0x44, 0xDE };
 	u8 startup[6] = { 0x00, 0x40, 0xE2, 0x51, 0x21, 0x5B };
 	u16 data_freq_tmp;
@@ -1238,7 +1211,7 @@ static int tevs_set_bsl_mode(struct tevs *tevs, s32 mode)
 	switch (mode) {
 	case TEVS_BSL_MODE_NORMAL_IDX:
 		tevs_i2c_write(tevs, 0x8001, startup, 6);
-		tevs_i2c_read(tevs, 0x8001, &val, 1);
+		tevs_i2c_read(tevs, 0x8001, (u8 *)&val, 1);
 
 		msleep(TEVS_BOOT_TIME);
 
@@ -1262,6 +1235,43 @@ static int tevs_set_bsl_mode(struct tevs *tevs, s32 mode)
 				}
 			}
 		}
+
+		if (tevs->trigger_mode) {
+			switch (tevs->trigger_mode) {
+			case TEVS_TRIGGER_MODE_DISABLE_IDX:
+				val = TEVS_TRIGGER_MODE_DISABLE;
+				break;
+			case TEVS_TRIGGER_MODE_SYNC_IDX:
+				val = TEVS_TRIGGER_MODE_SYNC;
+				break;
+			case TEVS_TRIGGER_MODE_PERIODIC_IDX:
+				val = TEVS_TRIGGER_MODE_PERIODIC;
+				break;
+			case TEVS_TRIGGER_MODE_NON_PERIODIC_IDX:
+				val = TEVS_TRIGGER_MODE_NON_PERIODIC;
+				break;
+			default:
+				val = TEVS_TRIGGER_MODE_DISABLE;
+				break;
+			}
+			val |= 0x380;
+			if (tevs_i2c_write_16b(tevs, TEVS_TRIGGER_MODE, val) !=
+			    0) {
+				dev_err(tevs->dev, "set trigger mode failed\n");
+				return -EINVAL;
+			}
+		}
+
+		tevs_i2c_write_16b(tevs, HOST_COMMAND_ISP_CTRL_PREVIEW_FORMAT,
+				   0x50);
+		tevs_i2c_write_16b(tevs,
+				   HOST_COMMAND_ISP_CTRL_PREVIEW_HINF_CTRL,
+				   0x10 | (tevs->continuous_clock << 5) |
+					   (tevs->data_lanes));
+		tevs_i2c_write_16b(tevs,
+				   HOST_COMMAND_ISP_CTRL_PREVIEW_MIPI_CTRL,
+				   tevs->vc_id);
+
 		break;
 	case TEVS_BSL_MODE_FLASH_IDX:
 		gpio_set_value(tevs->platform_data->reset_pin, 0);
@@ -1273,7 +1283,7 @@ static int tevs_set_bsl_mode(struct tevs *tevs, s32 mode)
 		tevs_pca953x_standby(tevs, 0);
 		msleep(100);
 		tevs_i2c_write(tevs, 0x8001, bootcmd, 6);
-		tevs_i2c_read(tevs, 0x8001, &val, 1);
+		tevs_i2c_read(tevs, 0x8001, (u8 *)&val, 1);
 		break;
 	default:
 		dev_err(tevs->dev, "%s(): set err bls mode: %d", __func__,
@@ -1299,7 +1309,56 @@ static int tevs_set_max_fps(struct tevs *tevs, s32 value)
 static int tevs_set_denoise(struct tevs *tevs, s32 value)
 {
 	// Format is u3.12
-	return tevs_i2c_write_16b(tevs, TEVS_DENOISE, value & TEVS_DENOISE_MASK);
+	return tevs_i2c_write_16b(tevs, TEVS_DENOISE,
+				  value & TEVS_DENOISE_MASK);
+}
+
+static int tevs_set_ae_auto_exp_upper(struct tevs *tevs, s32 value)
+{
+	u8 val[4];
+	__be32 temp;
+
+	temp = cpu_to_be32(value);
+	memcpy(val, &temp, 4);
+
+	return tevs_i2c_write(tevs, TEVS_AE_AUTO_EXP_TIME_UPPER, val, 4);
+}
+
+static int tevs_set_ae_auto_exp_max(struct tevs *tevs, s32 value)
+{
+	u8 val[4];
+	__be32 temp;
+
+	temp = cpu_to_be32(value);
+	memcpy(val, &temp, 4);
+
+	return tevs_i2c_write(tevs, TEVS_AE_AUTO_EXP_TIME_MAX, val, 4);
+}
+
+static int tevs_set_trigger_mode(struct tevs *tevs, s32 value)
+{
+	u16 val = value & TEVS_TRIGGER_MODE_MASK;
+
+	switch (val) {
+	case TEVS_TRIGGER_MODE_DISABLE_IDX:
+		val = TEVS_TRIGGER_MODE_DISABLE;
+		break;
+	case TEVS_TRIGGER_MODE_SYNC_IDX:
+		val = TEVS_TRIGGER_MODE_SYNC;
+		break;
+	case TEVS_TRIGGER_MODE_PERIODIC_IDX:
+		val = TEVS_TRIGGER_MODE_PERIODIC;
+		break;
+	case TEVS_TRIGGER_MODE_NON_PERIODIC_IDX:
+		val = TEVS_TRIGGER_MODE_NON_PERIODIC;
+		break;
+	default:
+		val = TEVS_TRIGGER_MODE_DISABLE;
+		break;
+	}
+
+	val |= 0x380;
+	return tevs_i2c_write_16b(tevs, TEVS_TRIGGER_MODE, val);
 }
 
 static int tevs_s_ctrl(struct v4l2_ctrl *ctrl)
@@ -1370,6 +1429,15 @@ static int tevs_s_ctrl(struct v4l2_ctrl *ctrl)
 	case V4L2_CID_TEVS_DENOISE:
 		return tevs_set_denoise(tevs, ctrl->val);
 
+	case V4L2_CID_TEVS_AE_EXP_TIME_UPPER:
+		return tevs_set_ae_auto_exp_upper(tevs, ctrl->val);
+
+	case V4L2_CID_TEVS_AE_EXP_TIME_MAX:
+		return tevs_set_ae_auto_exp_max(tevs, ctrl->val);
+
+	case V4L2_CID_TEVS_TRIGGER_MODE:
+		return tevs_set_trigger_mode(tevs, ctrl->val);
+
 	default:
 		dev_dbg(tevs->dev, "Unknown control 0x%x\n", ctrl->id);
 		return -EINVAL;
@@ -1388,16 +1456,6 @@ static const struct v4l2_ctrl_config tevs_awb_mode = {
 	.max = TEVS_AWB_CTRL_MODE_AUTO_IDX,
 	.def = TEVS_AWB_CTRL_MODE_AUTO_IDX,
 	.qmenu = awb_mode_strings,
-};
-
-static const struct v4l2_ctrl_config tevs_filck_mode = {
-	.ops = &tevs_ctrl_ops,
-	.id = V4L2_CID_POWER_LINE_FREQUENCY,
-	.name = "Power_Line_Frequency",
-	.type = V4L2_CTRL_TYPE_MENU,
-	.max = TEVS_FLICK_CTRL_MODE_AUTO_IDX,
-	.def = TEVS_FLICK_CTRL_MODE_DISABLED_IDX,
-	.qmenu = flick_mode_strings,
 };
 
 static const struct v4l2_ctrl_config tevs_sfx_mode = {
@@ -1452,6 +1510,38 @@ static const struct v4l2_ctrl_config tevs_denoise = {
 	.def = 0x2000,
 };
 
+static const struct v4l2_ctrl_config tevs_ae_exp_upper = {
+	.ops = &tevs_ctrl_ops,
+	.id = V4L2_CID_TEVS_AE_EXP_TIME_UPPER,
+	.name = "AE_Exposure_Upper",
+	.type = V4L2_CTRL_TYPE_INTEGER,
+	.min = 0x0000,
+	.max = 0xFFFFFFFFF,
+	.step = 1,
+	.def = 0x411A,
+};
+
+static const struct v4l2_ctrl_config tevs_ae_exp_max = {
+	.ops = &tevs_ctrl_ops,
+	.id = V4L2_CID_TEVS_AE_EXP_TIME_MAX,
+	.name = "AE_Exposure_Max",
+	.type = V4L2_CTRL_TYPE_INTEGER,
+	.min = 0x0000,
+	.max = 0xFFFFFFFFF,
+	.step = 1,
+	.def = 0x1046A,
+};
+
+static const struct v4l2_ctrl_config tevs_trigger_mode = {
+	.ops = &tevs_ctrl_ops,
+	.id = V4L2_CID_TEVS_TRIGGER_MODE,
+	.name = "Trigger_Mode",
+	.type = V4L2_CTRL_TYPE_MENU,
+	.max = TEVS_TRIGGER_MODE_NON_PERIODIC_IDX,
+	.def = TEVS_TRIGGER_MODE_DISABLE_IDX,
+	.qmenu = trigger_mode_strings,
+};
+
 static int tevs_ctrls_init(struct tevs *tevs)
 {
 	struct i2c_client *client = v4l2_get_subdevdata(&tevs->v4l2_subdev);
@@ -1463,7 +1553,7 @@ static int tevs_ctrls_init(struct tevs *tevs)
 	u8 exp[4] = { 0 };
 
 	ctrl_hdlr = &tevs->ctrls;
-	ret = v4l2_ctrl_handler_init(ctrl_hdlr, 23);
+	ret = v4l2_ctrl_handler_init(ctrl_hdlr, 26);
 	if (ret)
 		return ret;
 
@@ -1567,44 +1657,36 @@ static int tevs_ctrls_init(struct tevs *tevs)
 	tevs->hflip = v4l2_ctrl_new_std(ctrl_hdlr, &tevs_ctrl_ops,
 					V4L2_CID_HFLIP, 0x0, 0x1, 1, ctrl_def);
 
-	ctrl_def = val & TEVS_ORIENTATION_VFLIP;
+	ctrl_def = (val & TEVS_ORIENTATION_VFLIP) >> TEVS_ORIENTATION_VFLIP_BIT;
 	tevs->vflip = v4l2_ctrl_new_std(ctrl_hdlr, &tevs_ctrl_ops,
 					V4L2_CID_VFLIP, 0x0, 0x1, 1, ctrl_def);
 
-	tevs->power_line_freq =
-		v4l2_ctrl_new_custom(ctrl_hdlr, &tevs_filck_mode, NULL);
 	ret = tevs_i2c_read_16b(tevs, TEVS_FLICK_CTRL, &val);
 	if (ret)
 		goto error;
 	switch (val & TEVS_FLICK_CTRL_MODE_MASK) {
 	case TEVS_FLICK_CTRL_MODE_DISABLED:
-		tevs->power_line_freq->default_value =
-			tevs->power_line_freq->cur.val =
-				TEVS_FLICK_CTRL_MODE_DISABLED_IDX;
+		ctrl_def = V4L2_CID_POWER_LINE_FREQUENCY_DISABLED;
 		break;
 	case TEVS_FLICK_CTRL_MODE_MANUAL:
 		if ((val & TEVS_FLICK_CTRL_FREQ_MASK) ==
 		    TEVS_FLICK_CTRL_FREQ(50))
-			tevs->power_line_freq->default_value =
-				tevs->power_line_freq->cur.val =
-					TEVS_FLICK_CTRL_MODE_50HZ_IDX;
+			ctrl_def = V4L2_CID_POWER_LINE_FREQUENCY_50HZ;
 		else if ((val & TEVS_FLICK_CTRL_FREQ_MASK) ==
 			 TEVS_FLICK_CTRL_FREQ(60))
-			tevs->power_line_freq->default_value =
-				tevs->power_line_freq->cur.val =
-					TEVS_FLICK_CTRL_MODE_60HZ_IDX;
+			ctrl_def = V4L2_CID_POWER_LINE_FREQUENCY_60HZ;
 		break;
 	case TEVS_FLICK_CTRL_MODE_AUTO:
-		tevs->power_line_freq->default_value =
-			tevs->power_line_freq->cur.val =
-				TEVS_FLICK_CTRL_MODE_AUTO_IDX;
+		ctrl_def = V4L2_CID_POWER_LINE_FREQUENCY_AUTO;
 		break;
 	default:
-		tevs->power_line_freq->default_value =
-			tevs->power_line_freq->cur.val =
-				TEVS_FLICK_CTRL_MODE_DISABLED_IDX;
+		ctrl_def = V4L2_CID_POWER_LINE_FREQUENCY_DISABLED;
 		break;
 	}
+	tevs->flick = v4l2_ctrl_new_std_menu(ctrl_hdlr, &tevs_ctrl_ops,
+					     V4L2_CID_POWER_LINE_FREQUENCY,
+					     V4L2_CID_POWER_LINE_FREQUENCY_AUTO,
+					     0, ctrl_def);
 
 	ret = tevs_i2c_read_16b(tevs, TEVS_AWB_MANUAL_TEMP, &val);
 	ctrl_def = val & TEVS_AWB_MANUAL_TEMP_MASK;
@@ -1752,11 +1834,12 @@ static int tevs_ctrls_init(struct tevs *tevs)
 
 	tevs->max_fps = v4l2_ctrl_new_custom(ctrl_hdlr, &tevs_max_fps, NULL);
 	ret = tevs_i2c_read_16b(tevs, TEVS_MAX_FPS, &val);
-	tevs->max_fps->default_value = tevs->max_fps->cur.val =
-		val & TEVS_MAX_FPS_MASK;
 	if (ret)
 		goto error;
+	tevs->max_fps->default_value = tevs->max_fps->cur.val =
+		val & TEVS_MAX_FPS_MASK;
 
+	tevs->denoise = v4l2_ctrl_new_custom(ctrl_hdlr, &tevs_denoise, NULL);
 	ret = tevs_i2c_read_16b(tevs, TEVS_DENOISE, &val);
 	ctrl_def = val & TEVS_DENOISE_MASK;
 	ret += tevs_i2c_read_16b(tevs, TEVS_DENOISE_MAX, &val);
@@ -1765,10 +1848,39 @@ static int tevs_ctrls_init(struct tevs *tevs)
 	ctrl_min = val & TEVS_DENOISE_MASK;
 	if (ret)
 		goto error;
-	tevs->denoise = v4l2_ctrl_new_custom(ctrl_hdlr, &tevs_denoise, NULL);
 	tevs->denoise->default_value = tevs->denoise->cur.val = ctrl_def;
 	tevs->denoise->maximum = ctrl_max;
 	tevs->denoise->minimum = ctrl_min;
+
+	tevs->ae_exp_upper =
+		v4l2_ctrl_new_custom(ctrl_hdlr, &tevs_ae_exp_upper, NULL);
+	ret = tevs_i2c_read(tevs, TEVS_AE_AUTO_EXP_TIME_UPPER, exp, 4);
+	ctrl_def = be32_to_cpup((__be32 *)exp) & TEVS_AE_AUTO_EXP_TIME_MASK;
+	ret += tevs_i2c_read(tevs, TEVS_AE_MANUAL_EXP_TIME_MAX, exp, 4);
+	ctrl_max = be32_to_cpup((__be32 *)exp) & TEVS_AE_MANUAL_EXP_TIME_MASK;
+	ret += tevs_i2c_read(tevs, TEVS_AE_MANUAL_EXP_TIME_MIN, exp, 4);
+	ctrl_min = be32_to_cpup((__be32 *)exp) & TEVS_AE_MANUAL_EXP_TIME_MASK;
+	if (ret)
+		goto error;
+	tevs->ae_exp_upper->default_value = tevs->ae_exp_upper->cur.val =
+		ctrl_def;
+	tevs->ae_exp_upper->maximum = ctrl_max;
+	tevs->ae_exp_upper->minimum = ctrl_min;
+
+	tevs->ae_exp_max =
+		v4l2_ctrl_new_custom(ctrl_hdlr, &tevs_ae_exp_max, NULL);
+	ret = tevs_i2c_read(tevs, TEVS_AE_AUTO_EXP_TIME_MAX, exp, 4);
+	ctrl_def = be32_to_cpup((__be32 *)exp) & TEVS_AE_AUTO_EXP_TIME_MASK;
+	if (ret)
+		goto error;
+	tevs->ae_exp_max->default_value = tevs->ae_exp_max->cur.val = ctrl_def;
+	tevs->ae_exp_max->maximum = ctrl_max;
+	tevs->ae_exp_max->minimum = ctrl_min;
+
+	tevs->trigger =
+		v4l2_ctrl_new_custom(ctrl_hdlr, &tevs_trigger_mode, NULL);
+	tevs->trigger->default_value = tevs->trigger->cur.val =
+		tevs->trigger_mode;
 
 	if (ctrl_hdlr->error) {
 		ret = ctrl_hdlr->error;
@@ -1807,6 +1919,65 @@ static int tevs_media_link_setup(struct media_entity *entity,
 				 const struct media_pad *remote, u32 flags)
 {
 	return 0;
+}
+
+static int tevs_power_on(struct tevs *tevs)
+{
+	int ret = 0;
+	dev_dbg(tevs->dev, "%s()\n", __func__);
+
+	gpio_set_value(tevs->platform_data->reset_pin, 1);
+
+	msleep(TEVS_BOOT_TIME);
+
+	ret = tevs_check_boot_state(tevs);
+	if (ret != 0) {
+		goto error;
+	}
+
+	if (tevs->trigger_mode | tevs->hw_reset_mode) {
+		ret = tevs_set_trigger_mode(tevs, tevs->trigger_mode);
+		if (ret != 0) {
+			dev_err(tevs->dev, "set trigger mode failed\n");
+			return ret;
+		}
+
+		ret += tevs_i2c_write_16b(
+			tevs, HOST_COMMAND_ISP_CTRL_PREVIEW_FORMAT, 0x50);
+		ret += tevs_i2c_write_16b(
+			tevs, HOST_COMMAND_ISP_CTRL_PREVIEW_HINF_CTRL,
+			0x10 | (tevs->continuous_clock << 5) |
+				(tevs->data_lanes));
+		ret += tevs_i2c_write_16b(
+			tevs, HOST_COMMAND_ISP_CTRL_PREVIEW_MIPI_CTRL,
+			tevs->vc_id);
+	}
+
+	return ret;
+
+error:
+	gpio_set_value(tevs->platform_data->reset_pin, 0);
+	return ret;
+}
+
+static int tevs_power_off(struct tevs *tevs)
+{
+	dev_dbg(tevs->dev, "%s()\n", __func__);
+
+	if (tevs->hw_reset_mode)
+		gpiod_set_value_cansleep(tevs->reset_gpio, 0);
+
+	return 0;
+}
+
+static int tevs_power(struct v4l2_subdev *sub_dev, int on)
+{
+	struct tevs *tevs = container_of(sub_dev, struct tevs, v4l2_subdev);
+	dev_dbg(sub_dev->dev, "%s() [%d]\n", __func__, on);
+	if (on)
+		return tevs_power_on(tevs);
+	else
+		return tevs_power_off(tevs);
 }
 
 static int tevs_open(struct v4l2_subdev *sub_dev, struct v4l2_subdev_fh *fh)
@@ -1849,6 +2020,7 @@ static const struct v4l2_subdev_ops tevs_subdev_ops = {
 
 static const struct media_entity_operations tevs_media_entity_ops = {
 	.link_setup = tevs_media_link_setup,
+	.link_validate = v4l2_subdev_link_validate
 };
 
 static int tevs_try_on(struct tevs *tevs)
@@ -1908,7 +2080,7 @@ static int tevs_probe(struct i2c_client *client)
 	tevs->data_lanes = tevs->platform_data->lanes;
 	tevs->continuous_clock = 0;
 	tevs->data_frequency = 800;
-
+	tevs->trigger_mode = 0;
 	dev_dbg(dev,
 		"data-lanes [%d], continuous-clock [%d],"
 		" hw-reset [%d], trigger-mode [%d]\n",
@@ -2020,7 +2192,7 @@ static int tevs_probe(struct i2c_client *client)
 	}
 
 	if (tevs->trigger_mode) {
-		ret = tevs_enable_trigger_mode(tevs, 1);
+		ret = tevs_set_trigger_mode(tevs, tevs->trigger_mode);
 		if (ret != 0) {
 			dev_err(tevs->dev, "set trigger mode failed\n");
 			goto error_media_entity;
