@@ -141,7 +141,9 @@ struct max9x_serdes_csi_config {
 	unsigned int num_lanes;
 	unsigned int freq_mhz;
 	unsigned int initial_deskew_width;
+	unsigned int periodic_deskew_width;
 	bool auto_init_deskew_enabled;
+	bool auto_periodic_deskew_enabled;
 	bool auto_start;
 };
 

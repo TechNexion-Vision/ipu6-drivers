@@ -31,6 +31,18 @@
 
 #include "serdes.h"
 
+unsigned int serdes_tx_rate_mbps = 2000;
+module_param(serdes_tx_rate_mbps, int, S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH);
+MODULE_PARM_DESC(serdes_tx_rate_mbps, "SerDes TX Rate");
+
+bool serdes_auto_initial_deskew = true;
+module_param(serdes_auto_initial_deskew, bool, S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH);
+MODULE_PARM_DESC(serdes_auto_initial_deskew, "SerDes Initial Deskew");
+
+unsigned int serdes_initial_deskew_width = 7;
+module_param(serdes_initial_deskew_width, int, S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH);
+MODULE_PARM_DESC(serdes_initial_deskew_width, "SerDes Initial Deskew Width");
+
 static const s64 max9x_op_sys_clock[] =  {
 	MAX9X_LINK_FREQ_MBPS_TO_HZ(2500),
 	MAX9X_LINK_FREQ_MBPS_TO_HZ(2400),
@@ -219,6 +231,78 @@ static void PCA_00C003115(struct device *dev, char *suffix, unsigned int virt_ad
 	csi_link->num_lanes = 4;
 }
 
+/*
+ *  GM2-ARxxxx Series
+ *
+*/
+static struct max9x_pdata *init_pdata_gm2_tevs(struct device *dev, char *suffix,
+					 unsigned int virt_addr, struct max9x_subdev_pdata *ser_sdinfo)
+{
+	struct max9x_pdata *ser_pdata = pdata_ser(dev, ser_sdinfo, "max96717", 0x40, virt_addr);
+	struct max9x_serial_link_pdata *ser_serial_link;
+	struct max9x_video_pipe_pdata *ser_video_pipe;
+
+	dev_info(dev, "%s", __func__);
+
+	//NOTE: i2c_dev_set_name() will prepend "i2c-" to this name
+	char *dev_name = devm_kzalloc(dev, I2C_NAME_SIZE, GFP_KERNEL);
+
+	snprintf(dev_name, I2C_NAME_SIZE, "max96717 %s", suffix);
+	ser_sdinfo->board_info.dev_name = dev_name;
+
+	snprintf(ser_pdata->suffix, sizeof(ser_pdata->suffix), "%s", suffix);
+
+	ser_pdata->num_serial_links = 1;
+	ser_pdata->serial_links = devm_kzalloc(dev, ser_pdata->num_serial_links * sizeof(*ser_pdata->serial_links),
+					       GFP_KERNEL);
+
+	ser_serial_link = &ser_pdata->serial_links[0];
+	ser_serial_link->link_id = 0;
+	ser_serial_link->link_type = MAX9X_LINK_TYPE_GMSL2;
+	ser_serial_link->rx_freq_mhz = 6000;
+	ser_serial_link->tx_freq_mhz = 187;
+
+	ser_pdata->num_video_pipes = 1;
+	ser_pdata->video_pipes = devm_kzalloc(dev,
+				ser_pdata->num_video_pipes * sizeof(*ser_pdata->video_pipes), GFP_KERNEL);
+
+	ser_video_pipe = &ser_pdata->video_pipes[0];
+	ser_video_pipe->serial_link_id = 0;
+	ser_video_pipe->pipe_id = ser_sdinfo->serial_link_id;
+	ser_video_pipe->src_csi_id = 1; // PHY B typically
+
+	return ser_pdata;
+}
+
+static void init_pdata_tevs(struct device *dev, char *suffix, unsigned int virt_addr,
+			  struct max9x_subdev_pdata *ser_sdinfo, struct max9x_pdata *ser_pdata)
+{
+	ser_pdata->num_subdevs = 1;
+	ser_pdata->subdevs = devm_kzalloc(dev, ser_pdata->num_subdevs * sizeof(*ser_pdata->subdevs), GFP_KERNEL);
+	pdata_sensor(dev, &ser_pdata->subdevs[0], "vlsgm2", 0x48, virt_addr);
+
+	//NOTE: i2c_dev_set_name() will prepend "i2c-" to this name
+	// char *dev_name = devm_kzalloc(dev, I2C_NAME_SIZE, GFP_KERNEL);
+
+	// snprintf(dev_name, I2C_NAME_SIZE, "0x48 %s", suffix);
+	// ser_pdata->subdevs[0].board_info.dev_name = dev_name;
+
+	struct max9x_video_pipe_pdata *ser_video_pipe = &ser_pdata->video_pipes[0];
+
+	ser_video_pipe->num_data_types = 1;
+	ser_video_pipe->data_types = devm_kzalloc(dev,
+				ser_video_pipe->num_data_types * sizeof(*ser_video_pipe->data_types), GFP_KERNEL);
+	ser_video_pipe->data_types[0] = 0x1E;
+
+	ser_pdata->num_csi_links = 1;
+	ser_pdata->csi_links = devm_kzalloc(dev, ser_pdata->num_csi_links * sizeof(*ser_pdata->csi_links), GFP_KERNEL);
+
+	struct max9x_csi_link_pdata *csi_link = &ser_pdata->csi_links[0];
+
+	csi_link->link_id = 1;
+	csi_link->num_lanes = 4;
+}
+
 static void *ipu6_pdata(struct device *dev)
 {
 	/*
@@ -230,6 +314,7 @@ static void *ipu6_pdata(struct device *dev)
 	struct serdes_platform_data *ipu_pdata = dev->platform_data;
 	unsigned int num_ports = ipu_pdata->subdev_num;
 	struct max9x_pdata *des_pdata = devm_kzalloc(dev, sizeof(*des_pdata), GFP_KERNEL);
+	int csi_num = 0;
 
 	snprintf(des_pdata->suffix, sizeof(des_pdata->suffix), "%c", ipu_pdata->suffix);
 	des_pdata->num_serial_links = num_ports;
@@ -274,28 +359,39 @@ static void *ipu6_pdata(struct device *dev)
 
 			PCA_00C003115(dev, ipu_sdinfo->suffix, sensor_alias, ser_sdinfo, ser_pdata);
 			SET_CSI_MAP(des_video_pipe->maps, 2, 0, 0x1E, video_pipe_id, 0x1E, 1); /* YUV422 8-bit */
+		} else if (strcmp(sensor_name, "tevs") == 0) {
+			struct max9x_pdata *ser_pdata = init_pdata_gm2_tevs(dev, ipu_sdinfo->suffix, ser_alias, ser_sdinfo);
+
+			init_pdata_tevs(dev, ipu_sdinfo->suffix, sensor_alias, ser_sdinfo, ser_pdata);
+
+			SET_CSI_MAP(des_video_pipe->maps, 0, 0, 0x1E, video_pipe_id, 0x1E, 1); /* YUV422 8-bit */
+			SET_CSI_MAP(des_video_pipe->maps, 1, 0, 0x00, video_pipe_id, 0x00, 1);
+			SET_CSI_MAP(des_video_pipe->maps, 2, 0, 0x01, video_pipe_id, 0x01, 1);
 		}
 
 		des_video_pipe->src_pipe_id = video_pipe_id;
 	}
 
-	des_pdata->num_csi_links = 1;
+	des_pdata->num_csi_links = 2;
+	des_pdata->phys_addr = 0x48;
 	des_pdata->csi_links = devm_kzalloc(dev, des_pdata->num_csi_links * sizeof(*des_pdata->csi_links), GFP_KERNEL);
 
 	do {
-		struct max9x_csi_link_pdata *csi_link = &des_pdata->csi_links[0];
+		struct max9x_csi_link_pdata *csi_link = &des_pdata->csi_links[csi_num];
 
-		csi_link->link_id = 1;
-		csi_link->num_lanes = 2;
-		csi_link->tx_rate_mbps = 2000;
-		csi_link->auto_initial_deskew = true;
-		csi_link->initial_deskew_width = 7;
+		csi_link->link_id = 1 + csi_num++;
+		csi_link->num_lanes = 4;
+		csi_link->tx_rate_mbps = serdes_tx_rate_mbps;
+		csi_link->auto_initial_deskew = serdes_auto_initial_deskew;
+		csi_link->initial_deskew_width = serdes_initial_deskew_width;
 		csi_link->auto_start = false;
-		csi_link->num_maps = 2;
+		csi_link->num_maps = 4;
 		csi_link->maps = devm_kzalloc(dev, csi_link->num_maps * sizeof(*csi_link->maps), GFP_KERNEL);
 		SET_PHY_MAP(csi_link->maps, 0, 0, 1, 0); /* 0 (DA0) -> PHY1.0 */
 		SET_PHY_MAP(csi_link->maps, 1, 1, 1, 1); /* 1 (DA1) -> PHY1.1 */
-	} while (0);
+		SET_PHY_MAP(csi_link->maps, 2, 2, 0, 0); /* 2 (DA2) -> PHY0.0 */
+		SET_PHY_MAP(csi_link->maps, 3, 3, 0, 1); /* 3 (DA3) -> PHY0.1 */
+	} while (csi_num < des_pdata->num_csi_links);
 
 	return des_pdata;
 }
@@ -604,6 +700,11 @@ int max9x_common_init_i2c_client(struct max9x_common *common,
 
 		virt_addr = common->client->addr;
 		phys_addr = pdata->phys_addr ? pdata->phys_addr : virt_addr;
+
+		if (common->type == MAX9X_DESERIALIZER) {
+			dev_dbg(dev, "DES: phys_addr: %02x, target des addr: %02x", phys_addr, client->addr);
+			ret = max9x_remap_addr(common);
+		}
 
 		if (common->type == MAX9X_SERIALIZER) {
 			WARN_ON(pdata->num_serial_links < 1);
@@ -1680,8 +1781,8 @@ static int max9x_registered(struct v4l2_subdev *sd)
 						return PTR_ERR(subdev);
 					}
 
-					snprintf(subdev->name, sizeof(subdev->name),
-						 "isx031 %s", pdata->suffix);
+					// snprintf(subdev->name, sizeof(subdev->name),
+					// 	 "isx031 %s", pdata->suffix);
 					dev_dbg(dev, "Registered sensor %s (0x%02x)",
 						subdev_pdata->board_info.type,
 						subdev_pdata->board_info.addr);
@@ -2330,7 +2431,8 @@ int max9x_des_isolate_serial_link(struct max9x_common *common, unsigned int link
 		if (common->isolated_link == link_id) {
 			dev_warn(common->dev, "Link %d is already isolated", link_id);
 			mutex_unlock(&common->isolate_mutex);
-			return -EINVAL;
+			// return -EINVAL;
+			break;
 		}
 		mutex_unlock(&common->isolate_mutex);
 

@@ -50,6 +50,8 @@ static int max9296_set_phy_dpll_freq(struct max9x_common *common, unsigned int c
 static int max9296_set_mipi_lane_cnt(struct max9x_common *common, unsigned int csi_id, int num_lanes);
 static int max9296_set_initial_deskew(struct max9x_common *common, unsigned int csi_id,
 				      bool enable, unsigned int width);
+static int max9296_set_periodic_deskew(struct max9x_common *common, unsigned int csi_id,
+				      bool enable, unsigned int width);
 static int max9296_configure_csi_dphy(struct max9x_common *common);
 static int max9296_verify_devid(struct max9x_common *common);
 static int max9296_enable(struct max9x_common *common);
@@ -170,6 +172,23 @@ static int max9296_set_initial_deskew(struct max9x_common *common, unsigned int 
 		width = 7;
 
 	return regmap_write(map, MAX9296_MIPI_TX_DESKEW_INIT(csi_id),
+			    MAX9X_FIELD_PREP(MAX9296_MIPI_TX_DESKEW_INIT_AUTO_EN, enable) |
+			    MAX9X_FIELD_PREP(MAX9296_MIPI_TX_DESKEW_INIT_WIDTH, width));
+}
+
+static int max9296_set_periodic_deskew(struct max9x_common *common, unsigned int csi_id,
+				      bool enable, unsigned int width)
+{
+	struct device *dev = common->dev;
+	struct regmap *map = common->map;
+
+	dev_dbg(dev, "CSI link %d: Periodic deskew %s", csi_id, enable ? "enabled" : "disabled");
+
+	/* clamp periodic deskew width to 7 which is 8*32k UI*/
+	if (width > 7)
+		width = 7;
+
+	return regmap_write(map, MAX9296_MIPI_TX_DESKEW_PERIODIC(csi_id),
 			    MAX9X_FIELD_PREP(MAX9296_MIPI_TX_DESKEW_INIT_AUTO_EN, enable) |
 			    MAX9X_FIELD_PREP(MAX9296_MIPI_TX_DESKEW_INIT_WIDTH, width));
 }
@@ -402,11 +421,43 @@ static int max9296_max_elements(struct max9x_common *common, enum max9x_element_
 	return 0;
 }
 
+//TODO: more efforts to remap
+static int max9296_remap_addr(struct max9x_common *common)
+{
+	int ret;
+	struct device *dev = common->dev;
+
+	dev_info(dev, "Remap address from 0x%02x to 0x%02x",
+		 MAX9296_DEV_ADDR_DEFAULT, common->client->addr);
+
+	if (!common->phys_client)
+		return 0;
+
+	if (!common->phys_map)
+		return 0;
+
+	TRY(ret, regmap_update_bits(common->phys_map, MAX9296_REG0,
+			MAX9296_REG0_DEV_ADDR_FIELD,
+			FIELD_PREP(MAX9296_REG0_DEV_ADDR_FIELD, common->client->addr))
+	);
+
+	usleep_range(499000, 500000);
+
+	return 0;
+}
+
+static int max9296_setup_gpio(struct max9x_common *common)
+{
+	return 0;
+}
+
 static struct max9x_common_ops max9296_common_ops = {
 	.enable = max9296_enable,
 	.soft_reset = max9296_soft_reset,
 	.max_elements = max9296_max_elements,
 	.verify_devid = max9296_verify_devid,
+	.remap_addr = max9296_remap_addr,
+	.setup_gpio = max9296_setup_gpio,
 };
 
 static int max9296_set_video_pipe_src(struct max9x_common *common, unsigned int pipe_id,
@@ -560,6 +611,11 @@ static int max9296_set_csi_link_enabled(struct max9x_common *common, unsigned in
 		// Enable && first user
 		ret = max9296_set_initial_deskew(common, csi_id, csi_link->config.auto_init_deskew_enabled,
 						 csi_link->config.initial_deskew_width);
+		if (ret)
+			return ret;
+
+		ret = max9296_set_periodic_deskew(common, csi_id, csi_link->config.auto_periodic_deskew_enabled,
+						 csi_link->config.periodic_deskew_width);
 		if (ret)
 			return ret;
 
