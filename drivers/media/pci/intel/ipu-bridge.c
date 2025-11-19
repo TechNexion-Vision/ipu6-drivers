@@ -89,6 +89,8 @@ static const struct ipu_sensor_config ipu_supported_sensors[] = {
 	IPU_SENSOR_CONFIG("INTC10C5", 0),
 	/* Lontium lt6911uxc */
 	IPU_SENSOR_CONFIG("INTC10B1", 0),
+	/* TechNexion tevs */
+	IPU_SENSOR_CONFIG("TN_TEVS", 1, 400000000),
 };
 
 static const struct ipu_sensor_config ipu_supported_sensors_dummy[] = {

@@ -6,6 +6,9 @@
 #if IS_ENABLED(CONFIG_VIDEO_ISX031)
 #include <media/i2c/isx031.h>
 #endif
+#if IS_ENABLED(CONFIG_VIDEO_TEVS)
+#include <media/i2c/tevs.h>
+#endif
 
 #define CL_EMPTY 0
 #define CL_DISCRETE 1

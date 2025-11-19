@@ -48,6 +48,9 @@
 #if IS_ENABLED(CONFIG_VIDEO_ISX031)
 #include <media/i2c/isx031.h>
 #endif
+#if IS_ENABLED(CONFIG_VIDEO_TEVS)
+#include <media/i2c/tevs.h>
+#endif
 
 static LIST_HEAD(devices);
 
@@ -74,6 +77,16 @@ static const struct ipu_acpi_devices supported_devices[] = {
 	{ "INTC031M", ISX031_NAME, get_sensor_pdata, NULL, 0, TYPE_SERDES, "max9296",
 		ISX031_I2C_ADDRESS, 1600 },	// D3 ISX031 HID
 #endif
+#if IS_ENABLED(CONFIG_VIDEO_TEVS)
+	{ "VLGM296", TEVS_NAME, get_sensor_pdata, NULL, 0, TYPE_SERDES, "max9296",
+		TEVS_I2C_ADDRESS, 1600 },	// VLGM296 HID
+	{ "VLGM2724", TEVS_NAME, get_sensor_pdata, NULL, 0, TYPE_SERDES, "max96724",
+		TEVS_I2C_ADDRESS, 1600 },	// VLGM2724 HID
+#endif
+#endif
+#if IS_ENABLED(CONFIG_VIDEO_TEVS)
+	{ "TN_TEVS", TEVS_NAME, get_sensor_pdata, NULL, 0, TYPE_DIRECT, NULL,
+		TEVS_I2C_ADDRESS, 400 },	// TEVS HID
 #endif
 };
 
@@ -98,6 +111,11 @@ static const struct acpi_device_id ipu_acpi_match[] = {
 #if IS_ENABLED(CONFIG_VIDEO_ISX031)
 	{ "INTC1031", 0 },	// ISX031 HID
 	{ "INTC031M", 0 },	// D3CMC68N-115-084 ISX031 HID
+#endif
+#if IS_ENABLED(CONFIG_VIDEO_TEVS)
+	{ "TN_TEVS", 0 },	// TEVS HID
+	{ "VLGM296", 0 },	// VLS_GM2 HID
+	{ "VLGM2724", 0 },	// VLS_GM2 HID
 #endif
 	{},
 };
