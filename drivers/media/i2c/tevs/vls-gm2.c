@@ -444,11 +444,11 @@ static int vlsgm2_pca953x_reset(struct vlsgm2 *vlsgm2, u8 reset)
 
 	dev_dbg(dev, "%s(): %d\n", __func__, reset);
 
-	// Check the value to set bit 6
+	// Check the value to set bit 4
     if (reset == 0) {
-		val &= ~(1 << 4); // Clear bit 6 to 0
+		val &= ~(1 << 4); // Clear bit 4 to 0
     } else {
-        val |= (1 << 4); // Set bit 6 to 1
+        val |= (1 << 4); // Set bit 4 to 1
     }
 	dev_dbg(dev, "%s(): reset val=0x%02x\n", __func__, val);
 	ret = vlsgm2_pca953x_i2c_wr8(vlsgm2, 0x01, val);
@@ -468,11 +468,11 @@ static int vlsgm2_pca953x_standby(struct vlsgm2 *vlsgm2, u8 standby)
 
 	dev_dbg(dev, "%s(): %d\n", __func__, standby);
 
-	// Check the value to set bit 6
+	// Check the value to set bit 2
     if (standby == 0) {
-		val &= ~(1 << 2); // Clear bit 6 to 0
+		val &= ~(1 << 2); // Clear bit 2 to 0
     } else {
-        val |= (1 << 2); // Set bit 6 to 1
+        val |= (1 << 2); // Set bit 2 to 1
     }
 	dev_dbg(dev, "%s(): standby val=0x%02x\n", __func__, val);
 	ret = vlsgm2_pca953x_i2c_wr8(vlsgm2, 0x01, val);
@@ -483,100 +483,6 @@ static int vlsgm2_pca953x_standby(struct vlsgm2 *vlsgm2, u8 standby)
 
 	return 0;
 }
-
-// static int vlsgm2_max9296_i2c_wr8(struct vlsgm2 *vlsgm2, u8 addr, u16 reg, u8 val)
-// {
-// 	// struct device *dev = vlsgm2->dev;
-// 	struct i2c_client *client = to_i2c_client(vlsgm2->dev);
-// 	int ret;
-// 	struct i2c_msg msg;
-// 	u8 max9296_addr = addr;
-// 	u8 data[3];
-
-// 	msg.addr = max9296_addr;
-// 	msg.buf = data;
-// 	msg.len = 3;
-// 	msg.flags = 0;
-
-// 	data[0] = reg >> 8;
-// 	data[1] = reg & 0xff;
-// 	data[2] = val;
-
-// 	ret = i2c_transfer(client->adapter, &msg, 1);
-
-// 	if (ret != 1) {
-// 		dev_err(&client->dev, "%s: write register 0x%x from 0x%x failed\n",
-// 			__func__, reg, max9296_addr);
-// 	}
-// 	dev_dbg(&client->dev, "i2c: write register: 0x%04X = 0x%02X\n",
-// 		reg, val);
-
-// 	return ret;
-// }
-
-// static int vlsgm2_max9296_i2c_rd8(struct vlsgm2 *vlsgm2, u8 addr, u16 reg, u8 *val)
-// {
-//     struct i2c_client *client = to_i2c_client(vlsgm2->dev);
-//     int ret;
-//     struct i2c_msg msgs[2];
-//     u8 reg_buf[2];
-
-//     /*
-//      * This represents the first part of the transaction: writing the
-//      * 16-bit register address we want to read from.
-//      */
-//     reg_buf[0] = reg >> 8; /* High byte of the register address */
-//     reg_buf[1] = reg & 0xff;        /* Low byte of the register address */
-
-//     msgs[0].addr = addr;
-//     msgs[0].flags = 0; /* This is a write message */
-//     msgs[0].len = 2;
-//     msgs[0].buf = reg_buf;
-
-//     /*
-//      * This is the second part of the transaction: reading one byte of data
-//      * from the previously specified register.
-//      */
-//     msgs[1].addr = addr;
-//     msgs[1].flags = I2C_M_RD; /* This is a read message */
-//     msgs[1].len = 1;
-//     msgs[1].buf = val; /* The buffer to store the read data */
-
-//     /* Execute the two-message transaction */
-//     ret = i2c_transfer(client->adapter, msgs, 2);
-
-//     if (ret != 2) {
-//         dev_err(&client->dev, "%s: read register 0x%x from 0x%x failed\n",
-//                 __func__, reg, addr);
-//         /* If ret is positive but not 2, it's still an error. Return a standard error code. */
-//         return ret < 0 ? ret : -EIO;
-//     }
-
-//     dev_dbg(&client->dev, "i2c: read register: 0x%04X = 0x%02X\n",
-//             reg, *val);
-
-//     return 0; /* Success */
-// }
-
-// static int vlsgm2_max9296_trick_init(struct vlsgm2 *vlsgm2)
-// {
-// 	struct device *dev = vlsgm2->dev;
-// 	int ret = 0;
-// 	u8 val = 0;
-
-// 	dev_dbg(dev, "%s(): des max9296 initial...\n", __func__);
-
-// 	ret += vlsgm2_max9296_i2c_wr8(vlsgm2, 0x48, 0x0000, 0xD4);
-// 	usleep_range(90000, 100000);
-// 	ret += vlsgm2_max9296_i2c_rd8(vlsgm2, 0x6A, 0x0000, &val);
-
-// 	if (val != 0xD4) {
-// 		dev_err(dev, "%s(): des max9296 remap dev id fail! val = %02x\n", __func__, val);
-// 		return -EINVAL;
-// 	}
-// 	dev_info(dev, "%s(): des max9296 initial sucessfully! val = %02x\n", __func__, val);
-// 	return 0;
-// }
 
 static int vlsgm2_i2c_read(struct vlsgm2 *vlsgm2, u16 reg, u8 *val, u16 size)
 {
@@ -778,46 +684,6 @@ static int vlsgm2_check_boot_state(struct vlsgm2 *vlsgm2)
 	return ret;
 }
 
-// static int vlsgm2_get_frame_interval(struct v4l2_subdev *sub_dev,
-// 				   struct v4l2_subdev_frame_interval *fi)
-// {
-// 	struct vlsgm2 *vlsgm2 = container_of(sub_dev, struct vlsgm2, v4l2_subdev);
-// 	u32 max_fps;
-// 	dev_dbg(sub_dev->dev, "%s()\n", __func__);
-
-// 	if (fi->pad != 0)
-// 		return -EINVAL;
-
-// 	max_fps = tevs_sensor_table[vlsgm2->selected_sensor]
-// 			  .res_list[vlsgm2->selected_mode]
-// 			  .framerates;
-
-// 	fi->interval.numerator = 1;
-// 	fi->interval.denominator = max_fps;
-
-// 	return 0;
-// }
-
-// static int vlsgm2_set_frame_interval(struct v4l2_subdev *sub_dev,
-// 				   struct v4l2_subdev_frame_interval *fi)
-// {
-// 	struct vlsgm2 *vlsgm2 = container_of(sub_dev, struct vlsgm2, v4l2_subdev);
-// 	u32 max_fps;
-// 	dev_dbg(sub_dev->dev, "%s()\n", __func__);
-
-// 	if (fi->pad != 0)
-// 		return -EINVAL;
-
-// 	max_fps = tevs_sensor_table[vlsgm2->selected_sensor]
-// 			  .res_list[vlsgm2->selected_mode]
-// 			  .framerates;
-
-// 	fi->interval.numerator = 1;
-// 	fi->interval.denominator = max_fps;
-
-// 	return 0;
-// }
-
 static int vlsgm2_set_stream(struct v4l2_subdev *sub_dev, int enable)
 {
 	struct vlsgm2 *vlsgm2 = container_of(sub_dev, struct vlsgm2, v4l2_subdev);
@@ -1018,33 +884,6 @@ static int vlsgm2_get_frame_desc(struct v4l2_subdev *sd,
 
 	return 0;
 }
-
-// static int vlsgm2_get_frame_desc(struct v4l2_subdev *sub_dev, unsigned int pad,
-//                                 struct v4l2_mbus_frame_desc *fd)
-// {
-// 	struct vlsgm2 *vlsgm2 = container_of(sub_dev, struct vlsgm2, v4l2_subdev);
-
-// 	dev_dbg(sub_dev->dev, "%s(): pad:%d fd: %s\n", __func__, pad, !fd ? "NULL" : "FD!!");
-
-// 	if (pad != 0 || !fd)
-// 		return -EINVAL;
-
-// 	memset(fd, 0x0, sizeof(*fd));
-
-// 	fd->type = V4L2_MBUS_FRAME_DESC_TYPE_CSI2;
-// 	fd->entry[0].flags = 0;
-// 	fd->entry[0].pixelcode = vlsgm2->fmt.code;
-// 	fd->entry[0].bus.csi2.vc = 0;
-// 	fd->entry[0].bus.csi2.dt =
-// 		vlsgm2->fmt.code == MEDIA_BUS_FMT_SGRBG8_1X8 ? MIPI_CSI2_DT_RAW8 :
-// 		vlsgm2->fmt.code == MEDIA_BUS_FMT_SGRBG10_1X10 ? MIPI_CSI2_DT_RAW10 :
-// 		vlsgm2->fmt.code == MEDIA_BUS_FMT_SGRBG12_1X12 ? MIPI_CSI2_DT_RAW12 :
-// 		vlsgm2->fmt.code == MEDIA_BUS_FMT_SGRBG16_1X16 ? MIPI_CSI2_DT_RAW16 :
-// 		MIPI_CSI2_DT_YUV422_8B;
-// 	fd->num_entries = 1;
-
-// 	return 0;
-// }
 
 static int vlsgm2_get_selection(struct v4l2_subdev *sub_dev,
 			      struct v4l2_subdev_state *sub_state,
@@ -1479,17 +1318,11 @@ static int vlsgm2_set_bsl_mode(struct vlsgm2 *vlsgm2, s32 mode)
 
 		break;
 	case TEVS_BSL_MODE_FLASH_IDX:
-		// if (vlsgm2->platform_data == NULL)
-			vlsgm2_pca953x_reset(vlsgm2, 0);
-		// else
-			// gpio_set_value(vlsgm2->platform_data->reset_pin, 0);
+		vlsgm2_pca953x_reset(vlsgm2, 0);
 		usleep_range(9000, 10000);
 		vlsgm2_pca953x_standby(vlsgm2, 1);
 		msleep(100);
-		// if (vlsgm2->platform_data == NULL)
-			vlsgm2_pca953x_reset(vlsgm2, 1);
-		// else
-			// gpio_set_value(vlsgm2->platform_data->reset_pin, 1);
+		vlsgm2_pca953x_reset(vlsgm2, 1);
 		usleep_range(9000, 10000);
 		vlsgm2_pca953x_standby(vlsgm2, 0);
 		msleep(100);
@@ -2143,11 +1976,7 @@ static int vlsgm2_power_on(struct vlsgm2 *vlsgm2)
 	int ret = 0;
 	dev_dbg(vlsgm2->dev, "%s()\n", __func__);
 
-	// if (vlsgm2->platform_data == NULL)
-		vlsgm2_pca953x_reset(vlsgm2, 1);
-	// else
-		// gpio_set_value(vlsgm2->platform_data->reset_pin, 1);
-
+	vlsgm2_pca953x_reset(vlsgm2, 1);
 
 	msleep(TEVS_BOOT_TIME);
 
@@ -2177,10 +2006,8 @@ static int vlsgm2_power_on(struct vlsgm2 *vlsgm2)
 	return ret;
 
 error:
-	// if (vlsgm2->platform_data == NULL)
-		vlsgm2_pca953x_reset(vlsgm2, 0);
-	// else
-		// gpio_set_value(vlsgm2->platform_data->reset_pin, 0);
+	vlsgm2_pca953x_reset(vlsgm2, 0);
+
 	return ret;
 }
 
@@ -2222,8 +2049,6 @@ static const struct v4l2_subdev_core_ops vlsgm2_v4l2_subdev_core_ops = {
 };
 
 static const struct v4l2_subdev_video_ops vlsgm2_v4l2_subdev_video_ops = {
-	// .g_frame_interval = vlsgm2_get_frame_interval,
-	// .s_frame_interval = vlsgm2_set_frame_interval,
 	.s_stream = vlsgm2_set_stream,
 };
 
@@ -2271,20 +2096,10 @@ static int vlsgm2_probe(struct i2c_client *client)
 	}
 
 	vlsgm2->platform_data = client->dev.platform_data;
-	// if (vlsgm2->platform_data == NULL) {
-	// 	dev_err(&client->dev, "no platform data provided\n");
-	// 	return -EINVAL;
-	// }
 	if (vlsgm2->platform_data == NULL)
 		dev_warn(&client->dev, "no platform data provided\n");
 
 	vlsgm2->dev = &client->dev;
-
-	// ret = vlsgm2_max9296_trick_init(vlsgm2);
-	// if (ret != 0) {
-	// 	dev_warn(dev, "tevs max9296 trick control failed\n");
-	// 	// return -EINVAL;
-	// }
 
 	ret = vlsgm2_rpi22_trick_init(vlsgm2);
 	if (ret != 0) {
@@ -2301,15 +2116,9 @@ static int vlsgm2_probe(struct i2c_client *client)
 				sizeof(vlsgm2->v4l2_subdev.name), "vlsgm2 %c",
 				vlsgm2->platform_data->suffix);
 
-	// if (vlsgm2->platform_data == NULL)
-		vlsgm2_pca953x_reset(vlsgm2, 0);
-	// else
-		// gpio_set_value(vlsgm2->platform_data->reset_pin, 0);
+	vlsgm2_pca953x_reset(vlsgm2, 0);
 	msleep(TEVS_BOOT_TIME);
-	// if (vlsgm2->platform_data == NULL)
-		vlsgm2_pca953x_reset(vlsgm2, 1);
-	// else
-		// gpio_set_value(vlsgm2->platform_data->reset_pin, 1);
+	vlsgm2_pca953x_reset(vlsgm2, 1);
 	msleep(TEVS_BOOT_TIME);
 
 	vlsgm2->regmap = devm_regmap_init_i2c(client, &vlsgm2_regmap_config);
@@ -2318,10 +2127,6 @@ static int vlsgm2_probe(struct i2c_client *client)
 		return -ENODEV;
 	}
 
-	// if (vlsgm2->platform_data == NULL)
-	// 	vlsgm2->data_lanes = 4;
-	// else
-	// 	vlsgm2->data_lanes = vlsgm2->platform_data->lanes;
 	vlsgm2->data_lanes = 4;
 	vlsgm2->continuous_clock = 0;
 	vlsgm2->data_frequency = vlsgm2_data_freq;
