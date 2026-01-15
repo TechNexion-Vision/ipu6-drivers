@@ -386,7 +386,6 @@ static const struct regmap_config tevs_regmap_config = {
 
 static int tevs_pca953x_i2c_wr8(struct tevs *tevs, u8 reg, u8 val)
 {
-	// struct device *dev = tevs->dev;
 	struct i2c_client *client = to_i2c_client(tevs->dev);
 	int ret;
 	struct i2c_msg msg;
@@ -652,46 +651,6 @@ static int tevs_check_boot_state(struct tevs *tevs)
 	return ret;
 }
 
-// static int tevs_get_frame_interval(struct v4l2_subdev *sub_dev,
-// 				   struct v4l2_subdev_frame_interval *fi)
-// {
-// 	struct tevs *tevs = container_of(sub_dev, struct tevs, v4l2_subdev);
-// 	u32 max_fps;
-// 	dev_dbg(sub_dev->dev, "%s()\n", __func__);
-
-// 	if (fi->pad != 0)
-// 		return -EINVAL;
-
-// 	max_fps = tevs_sensor_table[tevs->selected_sensor]
-// 			  .res_list[tevs->selected_mode]
-// 			  .framerates;
-
-// 	fi->interval.numerator = 1;
-// 	fi->interval.denominator = max_fps;
-
-// 	return 0;
-// }
-
-// static int tevs_set_frame_interval(struct v4l2_subdev *sub_dev,
-// 				   struct v4l2_subdev_frame_interval *fi)
-// {
-// 	struct tevs *tevs = container_of(sub_dev, struct tevs, v4l2_subdev);
-// 	u32 max_fps;
-// 	dev_dbg(sub_dev->dev, "%s()\n", __func__);
-
-// 	if (fi->pad != 0)
-// 		return -EINVAL;
-
-// 	max_fps = tevs_sensor_table[tevs->selected_sensor]
-// 			  .res_list[tevs->selected_mode]
-// 			  .framerates;
-
-// 	fi->interval.numerator = 1;
-// 	fi->interval.denominator = max_fps;
-
-// 	return 0;
-// }
-
 static int tevs_set_stream(struct v4l2_subdev *sub_dev, int enable)
 {
 	struct tevs *tevs = container_of(sub_dev, struct tevs, v4l2_subdev);
@@ -892,33 +851,6 @@ static int tevs_get_frame_desc(struct v4l2_subdev *sd,
 
 	return 0;
 }
-
-// static int tevs_get_frame_desc(struct v4l2_subdev *sub_dev, unsigned int pad,
-//                                 struct v4l2_mbus_frame_desc *fd)
-// {
-// 	struct tevs *tevs = container_of(sub_dev, struct tevs, v4l2_subdev);
-
-// 	dev_dbg(sub_dev->dev, "%s(): pad:%d fd: %s\n", __func__, pad, !fd ? "NULL" : "FD!!");
-
-// 	if (pad != 0 || !fd)
-// 		return -EINVAL;
-
-// 	memset(fd, 0x0, sizeof(*fd));
-
-// 	fd->type = V4L2_MBUS_FRAME_DESC_TYPE_CSI2;
-// 	fd->entry[0].flags = 0;
-// 	fd->entry[0].pixelcode = tevs->fmt.code;
-// 	fd->entry[0].bus.csi2.vc = 0;
-// 	fd->entry[0].bus.csi2.dt =
-// 		tevs->fmt.code == MEDIA_BUS_FMT_SGRBG8_1X8 ? MIPI_CSI2_DT_RAW8 :
-// 		tevs->fmt.code == MEDIA_BUS_FMT_SGRBG10_1X10 ? MIPI_CSI2_DT_RAW10 :
-// 		tevs->fmt.code == MEDIA_BUS_FMT_SGRBG12_1X12 ? MIPI_CSI2_DT_RAW12 :
-// 		tevs->fmt.code == MEDIA_BUS_FMT_SGRBG16_1X16 ? MIPI_CSI2_DT_RAW16 :
-// 		MIPI_CSI2_DT_YUV422_8B;
-// 	fd->num_entries = 1;
-
-// 	return 0;
-// }
 
 static int tevs_get_selection(struct v4l2_subdev *sub_dev,
 			      struct v4l2_subdev_state *sub_state,
@@ -1630,12 +1562,6 @@ static int tevs_ctrls_init(struct tevs *tevs)
 	u16 val;
 	s64 ctrl_def, ctrl_max, ctrl_min;
 	u8 exp[4] = { 0 };
-	// static s64 link_freq[] = {
-	// 	TEVS_LINK_FREQUENCY_DEFAULT,
-	// };
-	// static s64 pixel_rate[] = {
-	// 	TEVS_PIXEL_RATE_DEFAULT,
-	// };
 
 	ctrl_hdlr = &tevs->ctrls;
 	ret = v4l2_ctrl_handler_init(ctrl_hdlr, 26);
@@ -2083,8 +2009,6 @@ static const struct v4l2_subdev_core_ops tevs_v4l2_subdev_core_ops = {
 };
 
 static const struct v4l2_subdev_video_ops tevs_v4l2_subdev_video_ops = {
-	// .g_frame_interval = tevs_get_frame_interval,
-	// .s_frame_interval = tevs_set_frame_interval,
 	.s_stream = tevs_set_stream,
 };
 
